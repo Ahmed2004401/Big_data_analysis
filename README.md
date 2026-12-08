@@ -152,3 +152,5 @@ python3 spark/analyze.py --input sample_data/trips.parquet --zones sample_data/z
 cd dashboard && python3 -m pytest -q
 LOCAL_DEV=1 SECRET_KEY=x RESULTS_URI=../out/results FIREBASE_PROJECT_ID=x ALLOWED_EMAILS=you@gmail.com python3 app.py
 ```
+
+CI/CD runs automatically on every push to main (see .github/workflows/deploy.yml).
