@@ -154,3 +154,5 @@ LOCAL_DEV=1 SECRET_KEY=x RESULTS_URI=../out/results FIREBASE_PROJECT_ID=x ALLOWE
 ```
 
 CI/CD runs automatically on every push to main (see .github/workflows/deploy.yml).
+
+The workflow needs the repository secrets listed in the CI/CD section.
