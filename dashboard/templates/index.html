@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Taxi Big Data Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f4f6f8; margin: 0; color: #202124; }
+    header { background: #1a73e8; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+    header a { color: #fff; }
+    main { padding: 20px 24px; max-width: 1200px; margin: auto; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .card, .panel { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 6px rgba(0,0,0,.08); }
+    .card .v { font-size: 26px; font-weight: 600; margin-top: 4px; }
+    .card .l { color: #5f6368; font-size: 13px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eee; }
+    h3 { margin: 0 0 10px; font-size: 16px; }
+    #msg { color: #c5221f; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>NYC Taxi - Big Data Analysis (Spark on Dataproc)</strong>
+    <span>{{ user }} | <a href="/logout">Logout</a></span>
+  </header>
+  <main>
+    <div id="msg"></div>
+    <div class="cards" id="cards"></div>
+    <div class="grid">
+      <div class="panel"><h3>Trips by hour of day</h3><canvas id="hour"></canvas></div>
+      <div class="panel"><h3>Trips by day of week</h3><canvas id="dow"></canvas></div>
+      <div class="panel"><h3>Trips per month</h3><canvas id="month"></canvas></div>
+      <div class="panel"><h3>Payment types</h3><canvas id="pay"></canvas></div>
+      <div class="panel"><h3>Top 15 routes</h3><table id="routes"></table></div>
+      <div class="panel"><h3>Busiest pickup zones</h3><table id="pickups"></table></div>
+    </div>
+  </main>
+  <script>
+    const fmt = n => Number(n).toLocaleString();
+    function chart(id, type, labels, data, label) {
+      new Chart(document.getElementById(id), {
+        type, data: { labels, datasets: [{ label, data, backgroundColor: ['#1a73e8','#34a853','#fbbc04','#ea4335','#9334e6','#00acc1','#ff7043'], borderColor: '#1a73e8' }] },
+        options: { plugins: { legend: { display: type === 'doughnut' } } }
+      });
+    }
+    function table(id, head, rowsHtml) {
+      document.getElementById(id).innerHTML = '<tr>' + head.map(h => '<th>' + h + '</th>').join('') + '</tr>' + rowsHtml;
+    }
+    fetch('/api/results').then(r => r.json()).then(d => {
+      if (d.error) { document.getElementById('msg').textContent = d.error; return; }
+      document.getElementById('cards').innerHTML = [
+        ['Trips analysed', fmt(d.meta.rows_clean)],
+        ['Average fare', '$' + d.totals.avg_fare],
+        ['Average distance', d.totals.avg_distance + ' mi'],
+        ['Total revenue', '$' + fmt(Math.round(d.totals.revenue))],
+        ['Spark job time', d.meta.job_seconds + ' s'],
+      ].map(c => '<div class="card"><div class="l">' + c[0] + '</div><div class="v">' + c[1] + '</div></div>').join('');
+      chart('hour', 'bar', d.by_hour.map(x => x.hour), d.by_hour.map(x => x.trips), 'Trips');
+      chart('dow', 'bar', d.by_dow.map(x => x.day), d.by_dow.map(x => x.trips), 'Trips');
+      chart('month', 'line', d.by_month.map(x => x.month), d.by_month.map(x => x.trips), 'Trips');
+      chart('pay', 'doughnut', d.by_payment.map(x => x.type), d.by_payment.map(x => x.trips), 'Trips');
+      table('routes', ['From', 'To', 'Trips', 'Avg fare'],
+        d.top_routes.map(r => '<tr><td>' + r.from + '</td><td>' + r.to + '</td><td>' + fmt(r.trips) + '</td><td>$' + r.avg_fare + '</td></tr>').join(''));
+      table('pickups', ['Zone', 'Trips', 'Avg fare', 'Avg tip'],
+        d.top_pickups.map(r => '<tr><td>' + r.zone + '</td><td>' + fmt(r.trips) + '</td><td>$' + r.avg_fare + '</td><td>$' + r.avg_tip + '</td></tr>').join(''));
+    });
+  </script>
+</body>
+</html>

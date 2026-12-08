@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+sample_data/
+out/
+*.csv
+!scripts/*.csv
+*.png
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+*.json
+!terraform/*.json
+.env
+*-key.json

@@ -1,0 +1,54 @@
+name: CI-CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  REGION: europe-west1
+  SERVICE: taxi-dashboard
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run dashboard tests
+        run: |
+          pip install -r dashboard/requirements.txt pytest
+          cd dashboard && pytest -q
+      - uses: hashicorp/setup-terraform@v3
+      - name: Validate Terraform
+        run: |
+          cd terraform
+          terraform fmt -check
+          terraform init -backend=false
+          terraform validate
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Keys live in GitHub Secrets, never in the repo
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Build and deploy dashboard to Cloud Run
+        run: |
+          gcloud run deploy $SERVICE \
+            --source dashboard \
+            --project ${{ secrets.GCP_PROJECT }} \
+            --region $REGION \
+            --service-account dashboard-run@${{ secrets.GCP_PROJECT }}.iam.gserviceaccount.com \
+            --allow-unauthenticated \
+            --max-instances 5 \
+            --concurrency 20 \
+            --set-env-vars ^@^RESULTS_URI=gs://${{ secrets.GCP_PROJECT }}-taxi-data/results/latest@FIREBASE_PROJECT_ID=${{ secrets.GCP_PROJECT }}@FIREBASE_API_KEY=${{ secrets.FIREBASE_API_KEY }}@FIREBASE_AUTH_DOMAIN=${{ secrets.GCP_PROJECT }}.firebaseapp.com@FIREBASE_APP_ID=${{ secrets.FIREBASE_APP_ID }}@ALLOWED_EMAILS=${{ secrets.ALLOWED_EMAILS }} \
+            --set-secrets SECRET_KEY=flask-secret-key:latest

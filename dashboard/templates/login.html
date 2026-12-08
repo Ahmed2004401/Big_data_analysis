@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login - Taxi Big Data Dashboard</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f4f6f8; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+    .box { background: #fff; padding: 32px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,.1); width: 320px; text-align: center; }
+    h2 { margin-top: 0; }
+    p { color: #5f6368; font-size: 14px; }
+    button { width: 100%; padding: 11px; background: #1a73e8; color: #fff; border: 0; border-radius: 6px; font-size: 15px; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: default; }
+    #err { color: #c5221f; margin-top: 14px; font-size: 14px; min-height: 18px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>Taxi Big Data Dashboard</h2>
+    <p>Sign in with your Google account. Only approved accounts can enter.</p>
+    <button id="btn">Sign in with Google</button>
+    <div id="err"></div>
+  </div>
+  <script>
+    firebase.initializeApp({{ firebase_config | tojson }});
+    const btn = document.getElementById('btn');
+    const err = document.getElementById('err');
+    btn.addEventListener('click', async () => {
+      err.textContent = '';
+      btn.disabled = true;
+      try {
+        const cred = await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider());
+        const idToken = await cred.user.getIdToken();
+        const res = await fetch('/auth/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ idToken })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Login failed');
+        await firebase.auth().signOut();  // the server session is what we use from now on
+        window.location.href = '/';
+      } catch (e) {
+        err.textContent = e.message;
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
