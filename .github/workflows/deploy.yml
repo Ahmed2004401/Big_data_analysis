@@ -50,5 +50,5 @@ jobs:
             --allow-unauthenticated \
             --max-instances 5 \
             --concurrency 20 \
-            --set-env-vars ^@^RESULTS_URI=gs://${{ secrets.GCP_PROJECT }}-taxi-data/results/latest@FIREBASE_PROJECT_ID=${{ secrets.GCP_PROJECT }}@FIREBASE_API_KEY=${{ secrets.FIREBASE_API_KEY }}@FIREBASE_AUTH_DOMAIN=${{ secrets.GCP_PROJECT }}.firebaseapp.com@FIREBASE_APP_ID=${{ secrets.FIREBASE_APP_ID }}@ALLOWED_EMAILS=${{ secrets.ALLOWED_EMAILS }} \
+            --set-env-vars "^|^RESULTS_URI=gs://${{ secrets.GCP_PROJECT }}-taxi-data/results/latest|FIREBASE_PROJECT_ID=${{ secrets.GCP_PROJECT }}|FIREBASE_API_KEY=${{ secrets.FIREBASE_API_KEY }}|FIREBASE_AUTH_DOMAIN=${{ secrets.GCP_PROJECT }}.firebaseapp.com|FIREBASE_APP_ID=${{ secrets.FIREBASE_APP_ID }}|ALLOWED_EMAILS=${{ secrets.ALLOWED_EMAILS }}" \
             --set-secrets SECRET_KEY=flask-secret-key:latest
